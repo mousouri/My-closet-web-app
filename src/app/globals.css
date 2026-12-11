@@ -223,3 +223,76 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
+
+/* Theme ripple: disable the default cross-fade so the clip-path reveal shows cleanly */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+/* Product card: the bag icon gives a little wiggle while the card is hovered */
+@keyframes bag-wiggle {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  20% { transform: rotate(-14deg) translateY(-2px); }
+  40% { transform: rotate(10deg) translateY(-3px); }
+  60% { transform: rotate(-6deg) translateY(-1px); }
+  80% { transform: rotate(3deg); }
+}
+.group:hover .bag-wiggle {
+  animation: bag-wiggle 0.9s ease-in-out 0.15s 2;
+}
+@media (hover: none) {
+  .bag-wiggle {
+    animation: bag-wiggle 1s ease-in-out 1s 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bag-wiggle { animation: none !important; }
+}
+
+/* ── Mobile essentials ─────────────────────────────────────────────── */
+
+/* iPhone Safari zooms in when a focused field's text is under 16px — keep form text at 16px on phones. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Never let a stray wide element create sideways scrolling on phones. */
+html,
+body {
+  overflow-x: clip;
+}
+
+/* Remove the grey flash on tap (iOS/Android) and stop accidental double-tap zoom on controls. */
+a,
+button,
+[role="button"],
+input,
+select,
+textarea,
+label {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Keep text from being auto-enlarged when rotating to landscape on iOS. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Bottom bars clear the iPhone home indicator. */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}

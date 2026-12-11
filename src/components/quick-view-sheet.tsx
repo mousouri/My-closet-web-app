@@ -1,7 +1,9 @@
 "use client";
 
+import { freeShippingLabel } from "@/lib/settings-shared";
+import { useStoreSettings } from "@/hooks/use-store-settings";
 import * as React from "react";
-import Image from "next/image";
+import { ProductImage as Image } from "@/components/product-image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -47,6 +49,7 @@ export function QuickViewSheet({ product, open, onClose }: Props) {
 }
 
 function QuickViewContent({ product, onClose }: { product: ProductCardData; onClose: () => void }) {
+  const settings = useStoreSettings();
   const [size, setSize] = React.useState<string | undefined>(product.sizes?.[1] ?? product.sizes?.[0]);
   const [qty, setQty] = React.useState(1);
   const [activeImg, setActiveImg] = React.useState(0);
@@ -155,7 +158,7 @@ function QuickViewContent({ product, onClose }: { product: ProductCardData; onCl
             </button>
           </div>
           <Button onClick={onAdd} size="lg" className="flex-1 rounded-full" disabled={product.stock === 0}>
-            {product.stock === 0 ? "Sold out" : "Add to Closet"}
+            {product.stock === 0 ? "Sold out" : "Add to bag"}
           </Button>
           <Button
             size="lg" variant="outline" className="rounded-full px-3"
@@ -168,7 +171,7 @@ function QuickViewContent({ product, onClose }: { product: ProductCardData; onCl
 
         {/* Promises */}
         <div className="grid grid-cols-3 gap-2 rounded-lg border border-border/60 py-3 text-center">
-          {[{ icon: Truck, label: "Free shipping $150+" }, { icon: RefreshCw, label: "30-day returns" }, { icon: Shield, label: "Secure checkout" }].map((p) => (
+          {[{ icon: Truck, label: freeShippingLabel(settings, formatPrice) }, { icon: RefreshCw, label: "30-day returns" }, { icon: Shield, label: "Secure checkout" }].map((p) => (
             <div key={p.label} className="flex flex-col items-center gap-1">
               <p.icon className="h-4 w-4 text-primary" />
               <span className="text-[10px] text-muted-foreground">{p.label}</span>

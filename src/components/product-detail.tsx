@@ -1,7 +1,10 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
+import { freeShippingLabel } from "@/lib/settings-shared";
+import { useStoreSettings } from "@/hooks/use-store-settings";
 import * as React from "react";
-import Image from "next/image";
+import { ProductImage as Image } from "@/components/product-image";
 import Link from "next/link";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import type { SerializedProduct, SerializedReview } from "@/lib/serialize";
@@ -62,6 +65,18 @@ export function ProductDetail({
   category: Category | null;
   collections: Collection[];
 }) {
+  const settings = useStoreSettings();
+
+  // Phones: show a sticky "Add to bag" bar once the main buy row scrolls out of view.
+  const buyRowRef = React.useRef<HTMLDivElement>(null);
+  const [showStickyBuy, setShowStickyBuy] = React.useState(false);
+  React.useEffect(() => {
+    const el = buyRowRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setShowStickyBuy(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const [activeImage, setActiveImage] = React.useState(0);
   const [size, setSize] = React.useState<string | undefined>(product.sizes[1] ?? product.sizes[0]);
   const [color, setColor] = React.useState<string | undefined>(product.colors[0]?.name);
@@ -369,7 +384,7 @@ export function ProductDetail({
           )}
 
           {/* ── Quantity + Add ── */}
-          <div className="mt-6 flex items-center gap-3">
+          <div ref={buyRowRef} className="mt-6 flex flex-wrap items-center gap-3">
             <div className="flex items-center rounded-full border border-border">
               <button
                 className="flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-primary"
@@ -396,10 +411,10 @@ export function ProductDetail({
             <Button
               onClick={onAdd}
               size="lg"
-              className="flex-1 rounded-full"
+              className="h-12 min-w-[9rem] flex-1 rounded-full"
               disabled={product.stock === 0}
             >
-              {product.stock === 0 ? "Sold out" : "Add to Closet"}
+              {product.stock === 0 ? "Sold out" : "Add to bag"}
             </Button>
             <Button
               size="lg"
@@ -428,7 +443,7 @@ export function ProductDetail({
             <div className="flex flex-col items-center gap-1">
               <Truck className="h-4 w-4 text-primary" />
               <span className="text-[11px] text-muted-foreground">
-                Free shipping $150+
+                {freeShippingLabel(settings, formatPrice)}
               </span>
             </div>
             <div className="flex flex-col items-center gap-1">
@@ -479,7 +494,10 @@ export function ProductDetail({
                 Shipping & returns
               </AccordionTrigger>
               <AccordionContent className="text-sm text-muted-foreground">
-                Complimentary shipping on orders over $150. Standard delivery
+                {settings.freeShippingThreshold > 0
+                  ? `Complimentary shipping on orders over ${formatPrice(settings.freeShippingThreshold)}.`
+                  : "Complimentary shipping on every order."}{" "}
+                Standard delivery
                 3–5 business days. Returns accepted within 30 days — on us. See
                 our full policy{" "}
                 <Link href="/faq" className="text-primary hover:underline">
@@ -496,6 +514,33 @@ export function ProductDetail({
 
       {/* ── Reviews ── */}
       <ReviewsSection product={product} initialReviews={reviews} />
+
+      {/* ── Phone: sticky add-to-bag bar ── */}
+      <AnimatePresence>
+        {showStickyBuy && product.stock !== 0 && (
+          <motion.div
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ type: "spring", stiffness: 380, damping: 36 }}
+            className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-4 pt-3 backdrop-blur lg:hidden"
+          >
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs text-muted-foreground">{product.name}</p>
+                <p className="text-base font-semibold tabular-nums">{formatPrice(product.price)}</p>
+              </div>
+              <button
+                type="button"
+                onClick={onAdd}
+                className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground"
+              >
+                Add to bag
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -3,8 +3,14 @@
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUp } from "lucide-react";
+import { usePathname } from "next/navigation";
+
+// Pages with their own bottom bar (checkout) or app chrome (admin) don't get the floating button.
+const HIDE_ON = ["/cart", "/checkout", "/admin", "/product"];
 
 export function BackToTop() {
+  const pathname = usePathname();
+  const hidden = HIDE_ON.some((p) => pathname.startsWith(p));
   const [visible, setVisible] = React.useState(false);
   const [progress, setProgress] = React.useState(0);
 
@@ -36,7 +42,7 @@ export function BackToTop() {
         aria-label="Page scroll progress"
       />
       <AnimatePresence>
-        {visible && (
+        {visible && !hidden && (
           <motion.button
             initial={{ opacity: 0, y: 16, scale: 0.8 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -44,7 +50,7 @@ export function BackToTop() {
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             onClick={scrollToTop}
-            className="fixed bottom-6 right-6 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-border/60 bg-background/90 text-foreground shadow-lg backdrop-blur-md transition-colors hover:bg-primary hover:text-primary-foreground hover:border-primary"
+            className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-4 z-40 sm:right-6 flex h-11 w-11 items-center justify-center rounded-full border border-border/60 bg-background/90 text-foreground shadow-lg backdrop-blur-md transition-colors hover:bg-primary hover:text-primary-foreground hover:border-primary"
             aria-label="Back to top"
           >
             <ArrowUp className="h-4 w-4" />

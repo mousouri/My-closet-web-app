@@ -1,6 +1,9 @@
 "use client";
 
-import Image from "next/image";
+import { formatPrice } from "@/lib/format";
+import { freeShippingLabel } from "@/lib/settings-shared";
+import { useStoreSettings } from "@/hooks/use-store-settings";
+import { ProductImage as Image } from "@/components/product-image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -31,6 +34,7 @@ const scaleIn = {
 };
 
 export function HeroSection() {
+  const settings = useStoreSettings();
   return (
     <section className="relative overflow-hidden bg-secondary/40 pb-8 lg:pb-12">
       {/* ── Colour blobs ── */}
@@ -109,51 +113,62 @@ export function HeroSection() {
             variants={fadeUp}
             className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground"
           >
-            <span className="flex items-center gap-1.5"><Truck className="h-4 w-4 text-primary" /> Free shipping $150+</span>
+            <span className="flex items-center gap-1.5"><Truck className="h-4 w-4 text-primary" /> {freeShippingLabel(settings, formatPrice)}</span>
             <span className="flex items-center gap-1.5"><RefreshCw className="h-4 w-4 text-primary" /> 30-day returns</span>
             <span className="flex items-center gap-1.5"><Shield className="h-4 w-4 text-primary" /> Secure checkout</span>
           </motion.div>
         </motion.div>
 
-        {/* ── Hero image ── */}
+        {/* ── Hero image: arched frame with an offset outline ── */}
         <motion.div
-          className="relative order-1 aspect-[4/5] w-full overflow-hidden lg:order-2 lg:aspect-[3/4]"
+          className="relative order-1 mx-auto w-full max-w-md pt-10 lg:order-2 lg:max-w-none lg:py-12 lg:pl-6"
           variants={scaleIn}
           initial="hidden"
           animate="visible"
         >
-          <motion.div
-            className="absolute inset-0"
-            animate={{ y: [0, -8, 0] }}
-            transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <Image
-              src={images.hero[0]}
-              alt="Model wearing the Aurora silk slip dress in soft natural light"
-              fill
-              priority
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover"
+          <div className="relative">
+            {/* decorative outline arch, offset behind the image */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 translate-x-3 translate-y-3 rounded-t-[999px] rounded-b-[2.5rem] border border-primary/30 lg:translate-x-5 lg:translate-y-5"
             />
-          </motion.div>
+            <div className="relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[2.5rem] bg-muted shadow-[0_40px_80px_-40px_rgba(107,27,60,0.55)] lg:aspect-[5/6]">
+              <motion.div
+                className="absolute -inset-y-4 inset-x-0"
+                animate={{ y: [0, -8, 0] }}
+                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+              >
+                <Image
+                  src={images.hero[0]}
+                  alt="Model in a flowing red evening gown"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
+                />
+              </motion.div>
+              {/* inner hairline frame */}
+              <div className="pointer-events-none absolute inset-3 rounded-t-[999px] rounded-b-[2rem] border border-white/40" />
+            </div>
 
-          {/* Featured glass card */}
-          <motion.div
-            className="absolute bottom-5 left-5 rounded-xl border border-white/25 bg-white/70 px-5 py-4 shadow-lg backdrop-blur-xl"
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.8, delay: 1, ease: [0.22, 1, 0.36, 1] }}
-            whileHover={{ scale: 1.02, boxShadow: "0 20px 40px rgba(107,27,60,0.12)" }}
-          >
-            <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Featured</p>
-            <p className="font-serif text-lg">The Aurora Silk Slip</p>
-            <Link
-              href="/product/aurora-silk-slip"
-              className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+            {/* Featured glass card, overlapping the frame */}
+            <motion.div
+              className="absolute -left-3 bottom-8 rounded-2xl border border-white/40 bg-background/75 px-5 py-4 shadow-xl backdrop-blur-xl sm:-left-8"
+              initial={{ opacity: 0, y: 20, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.8, delay: 1, ease: [0.22, 1, 0.36, 1] }}
+              whileHover={{ scale: 1.03, boxShadow: "0 20px 40px rgba(107,27,60,0.18)" }}
             >
-              Shop now <ArrowRight className="h-3 w-3" />
-            </Link>
-          </motion.div>
+              <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Featured</p>
+              <p className="font-serif text-lg">The Aurora Silk Slip</p>
+              <Link
+                href="/product/aurora-silk-slip"
+                className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              >
+                Shop now <ArrowRight className="h-3 w-3" />
+              </Link>
+            </motion.div>
+          </div>
         </motion.div>
       </div>
     </section>

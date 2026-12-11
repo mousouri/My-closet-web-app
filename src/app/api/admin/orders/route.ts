@@ -8,7 +8,7 @@ export async function GET() {
 
   const orders = await db.order.findMany({
     orderBy: { createdAt: "desc" },
-    include: { items: true, user: true },
+    include: { items: true, user: { select: { id: true, name: true, email: true } } },
   });
 
   return NextResponse.json({ orders });

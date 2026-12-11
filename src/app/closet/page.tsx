@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
+import { ProductImage as Image } from "@/components/product-image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { useWishlist } from "@/lib/wishlist-store";

@@ -103,6 +103,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ product }, { status: 201 });
   } catch (e) {
+    if ((e as { code?: string }).code === "P2002") {
+      return NextResponse.json({ error: "Another product already uses this URL slug — please choose a different one." }, { status: 409 });
+    }
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }
 }

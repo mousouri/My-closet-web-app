@@ -14,6 +14,8 @@ export async function GET(req: NextRequest) {
   const minPrice = Number(searchParams.get("minPrice") ?? "0");
   const maxPrice = Number(searchParams.get("maxPrice") ?? "0");
   const limit = Number(searchParams.get("limit") ?? "0");
+  const size = searchParams.get("size");
+  const color = searchParams.get("color")?.toLowerCase();
 
   const where: Record<string, unknown> = { status: "active" };
   if (category) {
@@ -43,12 +45,19 @@ export async function GET(req: NextRequest) {
     : sort === "rating" ? { rating: "desc" }
     : { createdAt: "desc" };
 
-  const products = await db.product.findMany({
+  // Sizes and colours are stored as JSON strings, so filter them after serialising.
+  const filterInMemory = Boolean(size || color);
+  const rows = await db.product.findMany({
     where,
     orderBy,
-    take: limit > 0 ? limit : undefined,
+    take: limit > 0 && !filterInMemory ? limit : undefined,
     include: { category: true, collections: { include: { collection: true } }, reviews: true },
   });
 
-  return NextResponse.json({ products: products.map(serializeProduct), count: products.length });
+  let products = rows.map(serializeProduct);
+  if (size) products = products.filter((p) => p.sizes.includes(size));
+  if (color) products = products.filter((p) => p.colors.some((c) => c.name.toLowerCase() === color));
+  if (filterInMemory && limit > 0) products = products.slice(0, limit);
+
+  return NextResponse.json({ products, count: products.length });
 }

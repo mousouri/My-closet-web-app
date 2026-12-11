@@ -1,9 +1,11 @@
-import type { Metadata } from "next";
+import type { Viewport, Metadata } from "next";
 import { Inter, Cormorant_Garamond, Dancing_Script } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
+import { BagFlightLayer } from "@/components/bag-flight";
+import { AnnouncementBar } from "@/components/announcement-bar";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { CartProvider } from "@/components/cart-provider";
@@ -45,6 +47,18 @@ export const metadata: Metadata = {
   },
 };
 
+// Mobile: fill the whole screen (incl. iPhone notch/home-bar areas; padding uses env(safe-area-inset-*)),
+// allow pinch-zoom for accessibility, and tint the browser bar to match the theme.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FBF1EE" },
+    { media: "(prefers-color-scheme: dark)", color: "#1A1113" },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -57,11 +71,13 @@ export default function RootLayout({
           <CartProvider>
             <QuickViewProvider>
               <div className="flex min-h-screen flex-col">
+                <AnnouncementBar />
                 <SiteHeader />
                 <main className="flex-1">{children}</main>
                 <SiteFooter />
               </div>
               <BackToTop />
+              <BagFlightLayer />
             </QuickViewProvider>
           </CartProvider>
         </ThemeProvider>

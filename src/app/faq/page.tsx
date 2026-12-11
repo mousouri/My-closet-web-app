@@ -1,5 +1,7 @@
 "use client";
 
+import { formatPrice } from "@/lib/format";
+import { useStoreSettings } from "@/hooks/use-store-settings";
 import * as React from "react";
 import {
   Accordion,
@@ -16,7 +18,7 @@ const FAQ = [
     category: "Shipping",
     items: [
       { q: "How long does shipping take?", a: "Standard delivery is 3–5 business days within the US and EU. Express delivery (1–2 business days) is available at checkout for an additional fee. International orders may take 5–10 business days depending on destination." },
-      { q: "Do you offer complimentary shipping?", a: "Yes — complimentary standard shipping is included on all orders over $150. Orders below that threshold are charged a flat $8 for standard delivery." },
+      { q: "Do you offer complimentary shipping?", a: "Yes — complimentary standard shipping is included on all orders over {FREE_OVER}. Orders below that threshold are charged a flat {FLAT_RATE} for standard delivery." },
       { q: "Do you ship internationally?", a: "We ship to over 40 countries worldwide. Duties and taxes are calculated at checkout for most destinations, so there are no surprises on delivery." },
       { q: "Can I track my order?", a: "Absolutely. You'll receive a shipping confirmation email with a tracking link as soon as your order leaves our atelier. Orders typically ship within 1–2 business days." },
     ],
@@ -57,6 +59,9 @@ const FAQ = [
 ];
 
 export default function FAQPage() {
+  const settings = useStoreSettings();
+  const fillShipping = (text: string) =>
+    text.replace("{FREE_OVER}", formatPrice(settings.freeShippingThreshold)).replace("{FLAT_RATE}", formatPrice(settings.flatShippingRate));
   const [query, setQuery] = React.useState("");
   const filtered = React.useMemo(() => {
     if (!query.trim()) return FAQ;
@@ -106,7 +111,7 @@ export default function FAQPage() {
                       {item.q}
                     </AccordionTrigger>
                     <AccordionContent className="px-4 text-sm text-muted-foreground">
-                      {item.a}
+                      {fillShipping(item.a)}
                     </AccordionContent>
                   </AccordionItem>
                 ))}

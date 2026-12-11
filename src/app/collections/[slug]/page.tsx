@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
+import { ProductImage as Image } from "@/components/product-image";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { serializeProduct } from "@/lib/serialize";

@@ -127,6 +127,9 @@ model Order {
   paymentProvider String?
   paymentReference String?
   paidAt        DateTime?
+  shippedAt     DateTime?
+  deliveredAt   DateTime?
+  cancelledAt   DateTime?
   total         Float
   subtotal      Float
   shipping      Float
@@ -139,6 +142,7 @@ model Order {
   shippingState String?
   shippingPostal String
   shippingCountry String
+  shippingPhone String?
   items         OrderItem[]
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
@@ -168,4 +172,30 @@ model WishlistItem {
   createdAt DateTime @default(now())
 
   @@unique([userId, productId])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  topic     String
+  orderRef  String?
+  message   String
+  status    String   @default("new") // new | read | replied
+  createdAt DateTime @default(now())
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
+
+// Singleton row (id "store") holding admin-editable store settings as JSON.
+model StoreSetting {
+  id                String   @id @default("store")
+  data              String   @default("{}")
+  adminPasswordHash String?
+  updatedAt         DateTime @updatedAt
 }

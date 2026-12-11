@@ -18,7 +18,7 @@ type CartState = {
   items: CartItem[];
   isOpen: boolean;
   setOpen: (open: boolean) => void;
-  add: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
+  add: (item: Omit<CartItem, "quantity">, quantity?: number, options?: { open?: boolean }) => void;
   remove: (id: string, size?: string, color?: string) => void;
   updateQty: (id: string, size: string | undefined, color: string | undefined, quantity: number) => void;
   clear: () => void;
@@ -33,7 +33,7 @@ export const useCart = create<CartState>()(
       items: [],
       isOpen: false,
       setOpen: (open) => set({ isOpen: open }),
-      add: (item, quantity = 1) =>
+      add: (item, quantity = 1, { open = true } = {}) =>
         set((s) => {
           const existing = s.items.find((i) => sameLine(i, item));
           if (existing) {
@@ -41,10 +41,10 @@ export const useCart = create<CartState>()(
               items: s.items.map((i) =>
                 sameLine(i, item) ? { ...i, quantity: i.quantity + quantity } : i
               ),
-              isOpen: true,
+              isOpen: open || s.isOpen,
             };
           }
-          return { items: [...s.items, { ...item, quantity }], isOpen: true };
+          return { items: [...s.items, { ...item, quantity }], isOpen: open || s.isOpen };
         }),
       remove: (id, size, color) =>
         set((s) => ({

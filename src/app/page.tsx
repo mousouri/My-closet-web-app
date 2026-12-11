@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { formatPrice } from "@/lib/format";
+import { getSettings } from "@/lib/settings";
 import { db } from "@/lib/db";
 import { serializeProduct } from "@/lib/serialize";
 import { ProductCard } from "@/components/product-card";
@@ -38,7 +40,7 @@ async function getData() {
 }
 
 export default async function HomePage() {
-  const { featured, newArrivals, categories, collections } = await getData();
+  const [{ featured, newArrivals, categories, collections }, settings] = await Promise.all([getData(), getSettings()]);
 
   return (
     <PageTransition>
@@ -106,7 +108,7 @@ export default async function HomePage() {
       <section className="border-t border-border/60 bg-background">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
           {[
-            { icon: Truck, title: "Complimentary shipping", body: "On all orders over $150, worldwide." },
+            { icon: Truck, title: "Complimentary shipping", body: settings.freeShippingThreshold > 0 ? `On all orders over ${formatPrice(settings.freeShippingThreshold)}.` : "On every order." },
             { icon: RefreshCw, title: "30-day returns", body: "Changed your mind? Returns are on us." },
             { icon: Shield, title: "Secure checkout", body: "Encrypted payments, every time." },
             { icon: Sparkles, title: "Considered design", body: "Small drops, natural fibres, honest make." },

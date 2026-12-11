@@ -4,9 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLogo, DressMark } from "@/components/brand-logo";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Instagram, Mail, CheckCircle2 } from "lucide-react";
+import { Instagram, Mail, Check, ArrowRight, Loader2 } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 const FOOTER = [
@@ -60,20 +60,26 @@ export function SiteFooter() {
   const pathname = usePathname();
   const [email, setEmail] = React.useState("");
   const [pending, setPending] = React.useState(false);
-  const [subscribed, setSubscribed] = React.useState(false);
+  const [subscribed, setSubscribed] = React.useState<null | "new" | "existing">(null);
+  const [error, setError] = React.useState<string | null>(null);
 
   const onSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
     setPending(true);
+    setError(null);
     try {
       const res = await fetch("/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      if (!res.ok) throw new Error();
-      setSubscribed(true);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? "Something went wrong. Please try again.");
+        return;
+      }
+      setSubscribed(data.alreadySubscribed ? "existing" : "new");
       setEmail("");
     } catch {
       toast.error("Something went wrong. Please try again.");
@@ -82,40 +88,96 @@ export function SiteFooter() {
     }
   };
 
-  if (pathname.startsWith("/admin")) return null;
+  // Admin has its own chrome; shop, account, checkout and order confirmation are focused views.
+  if (["/admin", "/shop", "/account", "/cart", "/checkout", "/order"].some((p) => pathname.startsWith(p))) return null;
 
   return (
     <footer className="mt-auto border-t border-border/60 bg-secondary/30">
       {/* Newsletter */}
-      <div className="border-b border-border/60">
-        <div className="mx-auto grid max-w-7xl items-center gap-6 px-4 py-12 sm:px-6 md:grid-cols-2 lg:px-8">
-          <div>
-            <p className="font-serif text-2xl text-primary">Join the list</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Early access to new pieces, private edits, and 10% off your first order.
-            </p>
-          </div>
-          {subscribed ? (
-            <div className="flex w-full max-w-md items-center gap-3 md:ml-auto">
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" />
-              <p className="text-sm font-medium">You&apos;re in! Check your inbox for 10% off.</p>
+      <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-[1.75rem] bg-primary px-5 py-8 text-primary-foreground sm:rounded-[2rem] sm:px-10 sm:py-10 lg:px-14">
+          <DressMark className="pointer-events-none absolute -bottom-12 right-6 h-64 w-64 opacity-[0.07]" />
+          <div aria-hidden className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
+          <div className="relative grid grid-cols-1 items-center gap-6 sm:gap-8 lg:grid-cols-[1fr_1.1fr]">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium uppercase tracking-[0.3em] opacity-70">The list</p>
+              <h2 className="mt-2 font-serif text-[1.7rem] leading-tight sm:text-4xl">
+                Join us &amp; get <span className="italic">10% off</span>
+              </h2>
+              <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm opacity-85">
+                {["Early access to new drops", "Private edits", "Style notes, never spam"].map((perk) => (
+                  <li key={perk} className="flex items-center gap-1.5">
+                    <Check className="h-3.5 w-3.5" /> {perk}
+                  </li>
+                ))}
+              </ul>
             </div>
-          ) : (
-            <form onSubmit={onSubscribe} className="flex w-full max-w-md gap-2 md:ml-auto">
-              <Input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="your@email.com"
-                className="bg-background"
-                aria-label="Email address"
-              />
-              <Button type="submit" disabled={pending}>
-                {pending ? "Subscribing…" : "Subscribe"}
-              </Button>
-            </form>
-          )}
+
+            <AnimatePresence mode="wait" initial={false}>
+              {subscribed ? (
+                <motion.div
+                  key="done"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center gap-4 rounded-2xl bg-primary-foreground/10 p-5 ring-1 ring-primary-foreground/20"
+                >
+                  <motion.span
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: "spring", stiffness: 300, damping: 18 }}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-foreground text-primary"
+                  >
+                    <Check className="h-5 w-5" strokeWidth={2.5} />
+                  </motion.span>
+                  <div>
+                    <p className="font-medium">
+                      {subscribed === "existing" ? "You're already on the list" : "You're in — welcome!"}
+                    </p>
+                    <p className="text-sm opacity-80">
+                      {subscribed === "existing" ? "Thanks for being with us." : "Check your inbox for your 10% welcome code."}
+                    </p>
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.form key="form" onSubmit={onSubscribe} exit={{ opacity: 0 }} className="w-full min-w-0" noValidate>
+                  <div className="flex items-center gap-2 rounded-full bg-primary-foreground p-1.5 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.5)] ring-4 ring-primary-foreground/15 transition-shadow focus-within:ring-primary-foreground/30">
+                    <Mail className="ml-2 hidden h-4 w-4 shrink-0 text-primary/60 min-[360px]:block sm:ml-3" />
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setError(null);
+                      }}
+                      placeholder="Enter your email"
+                      aria-label="Email address"
+                      aria-invalid={Boolean(error)}
+                      className="h-10 min-w-0 flex-1 bg-transparent pl-2 text-base text-foreground outline-none placeholder:text-muted-foreground min-[360px]:pl-0 sm:text-sm"
+                    />
+                    <button
+                      type="submit"
+                      disabled={pending}
+                      className="group inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-70"
+                    >
+                      {pending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <>
+                          <span className="hidden sm:inline">Subscribe</span>
+                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <p className={cn("mt-2.5 px-4 text-xs", error ? "font-medium text-primary-foreground" : "opacity-70")}>
+                    {error ?? "Unsubscribe anytime. We respect your inbox."}
+                  </p>
+                </motion.form>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
 

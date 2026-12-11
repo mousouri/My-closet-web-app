@@ -25,27 +25,45 @@ export function BrandLogo({
   className,
   withText = true,
   href = "/",
+  compact = false,
 }: {
   className?: string;
   withText?: boolean;
   href?: string;
+  /** Smaller on phones; the tagline hides on very narrow screens. */
+  compact?: boolean;
 }) {
   return (
     <Link
       href={href}
       className={cn(
-        "group inline-flex items-center gap-2.5 text-primary transition-opacity hover:opacity-80",
+        "group inline-flex min-w-0 items-center gap-2 text-primary transition-opacity hover:opacity-80 sm:gap-2.5",
         className
       )}
       aria-label="YOUR CLOSET — home"
     >
-      <DressMark className="h-9 w-9 transition-transform group-hover:-translate-y-0.5" />
+      <DressMark
+        className={cn(
+          "shrink-0 transition-transform group-hover:-translate-y-0.5",
+          compact ? "h-7 w-7 sm:h-9 sm:w-9" : "h-9 w-9"
+        )}
+      />
       {withText && (
-        <span className="flex flex-col leading-none">
-          <span className="font-script text-2xl font-semibold tracking-tight">
+        <span className="flex min-w-0 flex-col leading-none">
+          <span
+            className={cn(
+              "whitespace-nowrap font-script font-semibold tracking-tight",
+              compact ? "text-xl sm:text-2xl" : "text-2xl"
+            )}
+          >
             your closet
           </span>
-          <span className="text-[9px] font-medium uppercase tracking-[0.32em] text-muted-foreground">
+          <span
+            className={cn(
+              "whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.32em] text-muted-foreground",
+              compact && "hidden text-[8px] tracking-[0.25em] min-[360px]:block sm:text-[9px] sm:tracking-[0.32em]"
+            )}
+          >
             effortlessly elegant
           </span>
         </span>

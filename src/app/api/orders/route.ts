@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getCurrentCustomer } from "@/lib/customer-auth";
+import { findPromo, getSettings } from "@/lib/settings";
+import { PAYMENT_METHODS, computeTotals, enabledPaymentMethods, type PaymentMethod } from "@/lib/settings-shared";
 
-// POST /api/orders — create an order from the cart payload
+// POST /api/orders — create an order from the cart payload.
+// Prices, shipping, tax and discounts are recalculated here from the database
+// and store settings; totals sent by the browser are ignored.
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { items, email, shipping, subtotal, shippingCost, tax, discount, total } = body;
+    const { items, email, shipping, promoCode, paymentMethod } = body;
 
     if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: "Cart is empty" }, { status: 400 });
@@ -14,39 +19,75 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing shipping details" }, { status: 400 });
     }
 
+    const ids = [...new Set(items.map((it: Record<string, unknown>) => String(it.productId)))];
+    const products = await db.product.findMany({ where: { id: { in: ids }, status: "active" } });
+    const byId = new Map(products.map((p) => [p.id, p]));
+
+    const lines: {
+      productId: string;
+      name: string;
+      slug: string;
+      image: string;
+      price: number;
+      quantity: number;
+      size: string | null;
+      color: string | null;
+    }[] = [];
+    for (const it of items as Record<string, unknown>[]) {
+      const product = byId.get(String(it.productId));
+      const quantity = Math.max(1, Math.min(99, Math.floor(Number(it.quantity) || 1)));
+      if (!product) {
+        return NextResponse.json({ error: `"${String(it.name ?? "An item")}" is no longer available` }, { status: 409 });
+      }
+      lines.push({
+        productId: product.id,
+        name: product.name,
+        slug: product.slug,
+        image: product.image,
+        price: product.price,
+        quantity,
+        size: it.size ? String(it.size) : null,
+        color: it.color ? String(it.color) : null,
+      });
+    }
+
+    const settings = await getSettings();
+    if (!enabledPaymentMethods(settings).includes(paymentMethod as PaymentMethod)) {
+      return NextResponse.json({ error: "Please choose a payment method" }, { status: 400 });
+    }
+    const method = paymentMethod as PaymentMethod;
+    const promo = await findPromo(promoCode);
+    const subtotal = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
+    const totals = computeTotals(subtotal, promo?.percent ?? 0, settings);
+
     const number = `YC-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`;
+
+    // Link the order to the signed-in customer so it appears in their account.
+    const customer = await getCurrentCustomer();
 
     const order = await db.order.create({
       data: {
         number,
-        email,
-        status: "paid",
-        paymentStatus: "paid",
-        paidAt: new Date(),
-        total: Number(total),
-        subtotal: Number(subtotal),
-        shipping: Number(shippingCost ?? 0),
-        tax: Number(tax ?? 0),
-        discount: Number(discount ?? 0),
+        email: String(email).trim(),
+        userId: customer?.id ?? null,
+        // Payment happens off-site (mobile money, bank, cash) and is confirmed in Admin → Orders.
+        status: "pending",
+        paymentStatus: method === "cod" ? "unpaid" : "pending",
+        paymentProvider: PAYMENT_METHODS[method].label,
+        total: totals.total,
+        subtotal: totals.subtotal,
+        shipping: totals.shipping,
+        tax: totals.tax,
+        discount: totals.discount,
         shippingName: shipping.fullName,
         shippingLine1: shipping.line1,
         shippingLine2: shipping.line2 ?? null,
         shippingCity: shipping.city,
         shippingState: shipping.state ?? null,
-        shippingPostal: shipping.postalCode,
-        shippingCountry: shipping.country ?? "United States",
-        items: {
-          create: items.map((it: Record<string, unknown>) => ({
-            productId: String(it.productId),
-            name: String(it.name),
-            slug: String(it.slug),
-            image: String(it.image),
-            price: Number(it.price),
-            quantity: Number(it.quantity),
-            size: it.size ? String(it.size) : null,
-            color: it.color ? String(it.color) : null,
-          })),
-        },
+        shippingPostal: shipping.postalCode ? String(shipping.postalCode) : "",
+        shippingCountry: shipping.country ?? "Tanzania",
+        shippingPhone: shipping.phone ? String(shipping.phone).slice(0, 40) : null,
+        items: { create: lines },
       },
       include: { items: true },
     });
@@ -57,24 +98,16 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// GET /api/orders?email=... — fetch order history by email
+// GET /api/orders?number=... — look up a single order (order confirmation page).
+// Order history lives at /api/account/me and requires signing in.
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const email = searchParams.get("email");
   const number = searchParams.get("number");
-  if (number) {
-    const order = await db.order.findUnique({
-      where: { number },
-      include: { items: true },
-    });
-    if (!order) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    return NextResponse.json({ order });
-  }
-  if (!email) return NextResponse.json({ orders: [] });
-  const orders = await db.order.findMany({
-    where: { email: { contains: email } },
-    orderBy: { createdAt: "desc" },
+  if (!number) return NextResponse.json({ error: "Order number required" }, { status: 400 });
+  const order = await db.order.findUnique({
+    where: { number },
     include: { items: true },
   });
-  return NextResponse.json({ orders });
+  if (!order) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  return NextResponse.json({ order });
 }

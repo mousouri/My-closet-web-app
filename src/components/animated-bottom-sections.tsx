@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { ProductImage as Image } from "@/components/product-image";
 import Link from "next/link";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { useRef, useState } from "react";
@@ -144,10 +144,7 @@ function CategoryCard({ category, index }: { category: Category; index: number }
       <motion.div
         ref={tilt.ref}
         style={tilt.style}
-        className={cn(
-          "group relative aspect-[3/4] overflow-hidden rounded-lg bg-muted",
-          index === 0 && "md:col-span-2"
-        )}
+        className="group relative aspect-[3/4] overflow-hidden rounded-t-[999px] rounded-b-[1.75rem] bg-muted shadow-[0_2px_10px_-4px_rgba(107,27,60,0.15)] transition-shadow duration-500 hover:shadow-[0_26px_44px_-22px_rgba(107,27,60,0.5)]"
         onMouseMove={tilt.onMove}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => {
@@ -157,18 +154,22 @@ function CategoryCard({ category, index }: { category: Category; index: number }
         whileHover={{ scale: 1.03 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       >
+        <Link href={`/shop?category=${category.slug}`} className="absolute inset-0 z-10" aria-label={`Shop ${category.name}`} />
         {category.image && (
           <Image
             src={category.image}
             alt={category.name}
             fill
-            sizes={index === 0 ? "(max-width: 768px) 50vw, 30vw" : "(max-width: 768px) 50vw, 16vw"}
+            sizes="(max-width: 768px) 50vw, 16vw"
             className="object-cover transition-transform duration-700 group-hover:scale-110"
           />
         )}
 
         {/* Persistent gradient */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/5 to-black/0" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-black/0" />
+
+        {/* Inner arch frame */}
+        <div className="pointer-events-none absolute inset-2 rounded-t-[999px] rounded-b-[1.35rem] border border-white/35 transition-all duration-500 group-hover:inset-1.5 group-hover:border-white/60" />
 
         {/* Glass hover overlay */}
         <GlassHoverOverlay show={hovered} />
@@ -176,26 +177,24 @@ function CategoryCard({ category, index }: { category: Category; index: number }
         {/* Shimmer */}
         <ShimmerOverlay show={hovered} />
 
-        {/* Label - always visible, elevates on hover */}
+        {/* Label - centred, elevates on hover */}
         <motion.div
-          className="absolute bottom-3 left-3 right-3"
-          animate={hovered ? { y: -4 } : { y: 0 }}
+          className="pointer-events-none absolute inset-x-3 bottom-5 text-center"
+          animate={hovered ? { y: -6 } : { y: 0 }}
           transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         >
-          <p className="font-serif text-lg text-white drop-shadow-lg">{category.name}</p>
-          <p className="text-[11px] uppercase tracking-wider text-white/70">
+          <p className="font-serif text-lg leading-tight text-white drop-shadow-lg">{category.name}</p>
+          <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-white/75">
             {category._count.products} pieces
           </p>
-        </motion.div>
-
-        {/* Corner glass badge on hover */}
-        <motion.div
-          className="absolute right-3 top-3 rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-white backdrop-blur-md"
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={hovered ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-        >
-          Explore
+          <motion.span
+            className="mt-2 inline-flex items-center gap-1 rounded-full border border-white/30 bg-white/15 px-3 py-1 text-[10px] font-medium uppercase tracking-wider text-white backdrop-blur-md"
+            initial={false}
+            animate={hovered ? { opacity: 1, height: "auto", marginTop: 8 } : { opacity: 0, height: 0, marginTop: 0 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          >
+            Explore <ArrowRight className="h-3 w-3" />
+          </motion.span>
         </motion.div>
       </motion.div>
     </motion.div>
@@ -246,7 +245,7 @@ function CollectionCard({ collection, index }: { collection: Collection; index: 
         <motion.div
           ref={tilt.ref}
           style={tilt.style}
-          className="group relative aspect-[4/5] overflow-hidden rounded-xl bg-muted"
+          className="group relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-muted shadow-[0_2px_10px_-4px_rgba(107,27,60,0.15)] transition-shadow duration-500 hover:shadow-[0_30px_50px_-24px_rgba(107,27,60,0.5)]"
           onMouseMove={tilt.onMove}
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => {
@@ -282,7 +281,7 @@ function CollectionCard({ collection, index }: { collection: Collection; index: 
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
           >
             <motion.div
-              className="rounded-xl border border-white/20 bg-white/10 p-4 backdrop-blur-md"
+              className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md"
               animate={
                 hovered
                   ? { backgroundColor: "rgba(255,255,255,0.15)", backdropFilter: "blur(12px)" }
@@ -330,15 +329,15 @@ export function AnimatedBrandStory({ image }: { image: LifestyleImg }) {
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 md:grid-cols-2 lg:px-8">
         {/* Image with glass effect */}
         <motion.div
-          initial={{ opacity: 0, x: 40 }}
-          whileInView={{ opacity: 1, x: 0 }}
+          initial={{ opacity: 0, y: 32 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
         >
           <motion.div
             ref={tilt.ref}
             style={tilt.style}
-            className="relative aspect-[4/5] w-full overflow-hidden rounded-xl"
+            className="relative aspect-[4/5] w-full overflow-hidden rounded-t-[999px] rounded-b-[2rem]"
             onMouseMove={tilt.onMove}
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => {
@@ -365,7 +364,7 @@ export function AnimatedBrandStory({ image }: { image: LifestyleImg }) {
 
             {/* Floating glass detail badge */}
             <motion.div
-              className="absolute bottom-4 left-4 right-4 rounded-xl border border-white/20 bg-white/10 p-4 backdrop-blur-lg"
+              className="absolute bottom-4 left-4 right-4 rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-lg"
               initial={{ opacity: 0, y: 16 }}
               animate={hovered ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
@@ -378,7 +377,7 @@ export function AnimatedBrandStory({ image }: { image: LifestyleImg }) {
 
             {/* Corner accent glass */}
             <motion.div
-              className="absolute right-4 top-4 h-16 w-16 rounded-full border border-white/15 bg-white/8 backdrop-blur-sm"
+              className="absolute right-1/2 top-10 h-16 w-16 translate-x-1/2 rounded-full border border-white/15 bg-white/8 backdrop-blur-sm"
               initial={{ opacity: 0, scale: 0.6 }}
               animate={hovered ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.6 }}
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
@@ -388,8 +387,8 @@ export function AnimatedBrandStory({ image }: { image: LifestyleImg }) {
 
         {/* Text */}
         <motion.div
-          initial={{ opacity: 0, x: -40 }}
-          whileInView={{ opacity: 1, x: 0 }}
+          initial={{ opacity: 0, y: 32 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
         >

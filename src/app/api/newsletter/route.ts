@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
 
-// POST /api/newsletter — simple in-memory subscribe (no DB model needed)
-const subscribers = new Set<string>();
-
+// POST /api/newsletter — subscribe an email (idempotent)
 export async function POST(req: NextRequest) {
-  const { email } = await req.json();
-  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    return NextResponse.json({ error: "Invalid email" }, { status: 400 });
+  const { email } = await req.json().catch(() => ({}));
+  if (typeof email !== "string" || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) {
+    return NextResponse.json({ error: "Please enter a valid email address" }, { status: 400 });
   }
-  subscribers.add(email.toLowerCase());
-  return NextResponse.json({ ok: true, count: subscribers.size });
+  const normalized = email.trim().toLowerCase();
+  const existing = await db.newsletterSubscriber.findUnique({ where: { email: normalized } });
+  if (!existing) await db.newsletterSubscriber.create({ data: { email: normalized } });
+  return NextResponse.json({ ok: true, alreadySubscribed: Boolean(existing) });
 }

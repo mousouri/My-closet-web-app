@@ -3,8 +3,9 @@ import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { DressMark } from "@/components/brand-logo";
-import { Check, Package, Mail, ArrowRight } from "lucide-react";
+import { Check, Package, Mail, ArrowRight, Smartphone, Building2, Banknote } from "lucide-react";
 import { notFound } from "next/navigation";
+import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +23,9 @@ export default async function OrderSuccessPage({
 }) {
   const { number } = await searchParams;
   if (!number) notFound();
-  const order = await getOrder(number);
+  const [order, settings] = await Promise.all([getOrder(number), getSettings()]);
   if (!order) notFound();
+  const awaitingPayment = order.paymentStatus !== "paid" && order.status !== "cancelled";
 
   const estimatedDelivery = new Date(Date.now() + 4 * 24 * 60 * 60 * 1000);
   const fmt = estimatedDelivery.toLocaleDateString("en-US", {
@@ -38,11 +40,70 @@ export default async function OrderSuccessPage({
         </div>
         <DressMark className="mx-auto mt-6 h-8 w-8 text-primary" />
         <p className="mt-3 text-xs font-medium uppercase tracking-[0.3em] text-muted-foreground">Thank you</p>
-        <h1 className="mt-2 font-serif text-4xl sm:text-5xl">Your order is confirmed</h1>
+        <h1 className="mt-2 font-serif text-4xl sm:text-5xl">{awaitingPayment ? "Order received" : "Your order is confirmed"}</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Order <span className="font-medium text-foreground">{order.number}</span> · A confirmation has been sent to {order.email}
+          Order <span className="font-medium text-foreground">{order.number}</span> · keep this number for reference
         </p>
       </div>
+
+      {awaitingPayment && order.paymentProvider && (
+        <div className="mt-10 rounded-[1.75rem] border border-primary/25 bg-primary/[0.04] p-6 sm:p-8">
+          <div className="flex items-start gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+              {order.paymentProvider === "Mobile money" ? (
+                <Smartphone className="h-5 w-5" />
+              ) : order.paymentProvider === "Bank transfer" ? (
+                <Building2 className="h-5 w-5" />
+              ) : (
+                <Banknote className="h-5 w-5" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">How to pay · {order.paymentProvider}</p>
+              {order.paymentProvider === "Cash on delivery" ? (
+                <p className="mt-2 text-sm leading-relaxed">
+                  Please have <span className="font-semibold">{formatPrice(order.total)}</span> ready when your order arrives. You can pay in cash or by mobile money.
+                </p>
+              ) : order.paymentProvider === "Mobile money" ? (
+                settings.mobileMoneyNumber ? (
+                  <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Send</dt>
+                      <dd className="font-semibold">{formatPrice(order.total)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">To number</dt>
+                      <dd className="font-semibold">
+                        {settings.mobileMoneyNumber}
+                        {settings.mobileMoneyName && <span className="block text-xs font-normal text-muted-foreground">{settings.mobileMoneyName}</span>}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Reference</dt>
+                      <dd className="font-mono font-semibold">{order.number}</dd>
+                    </div>
+                  </dl>
+                ) : (
+                  <p className="mt-2 text-sm leading-relaxed">We&apos;ll contact you shortly with the mobile money number to pay {formatPrice(order.total)} to.</p>
+                )
+              ) : settings.bankDetails ? (
+                <div className="mt-3 text-sm">
+                  <p className="whitespace-pre-line rounded-xl bg-background px-4 py-3 font-medium">{settings.bankDetails}</p>
+                  <p className="mt-2 text-muted-foreground">
+                    Amount <span className="font-semibold text-foreground">{formatPrice(order.total)}</span> · Reference{" "}
+                    <span className="font-mono font-semibold text-foreground">{order.number}</span>
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-2 text-sm leading-relaxed">We&apos;ll contact you shortly with our bank details.</p>
+              )}
+              <p className="mt-4 text-xs text-muted-foreground">
+                We&apos;ll confirm your payment and prepare your order. Questions? <Link href="/contact" className="font-medium text-primary hover:underline">Contact us</Link>.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="mt-10 grid gap-4 sm:grid-cols-3">
         <div className="rounded-sm border border-border/60 p-5 text-center">
@@ -52,8 +113,8 @@ export default async function OrderSuccessPage({
         </div>
         <div className="rounded-sm border border-border/60 p-5 text-center">
           <Mail className="mx-auto h-5 w-5 text-primary" />
-          <p className="mt-2 text-xs uppercase tracking-wider text-muted-foreground">Confirmation</p>
-          <p className="mt-1 text-sm font-medium">Sent to {order.email}</p>
+          <p className="mt-2 text-xs uppercase tracking-wider text-muted-foreground">Updates to</p>
+          <p className="mt-1 truncate text-sm font-medium">{order.email}</p>
         </div>
         <div className="rounded-sm border border-border/60 p-5 text-center">
           <DressMark className="mx-auto h-5 w-5 text-primary" />

@@ -87,6 +87,31 @@ export async function PATCH(
 
     return NextResponse.json({ product });
   } catch (e) {
+    if ((e as { code?: string }).code === "P2002") {
+      return NextResponse.json({ error: "Another product already uses this URL slug — please choose a different one." }, { status: 409 });
+    }
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }
+}
+
+// DELETE /api/admin/products/:id — only for products that were never ordered;
+// otherwise archive it so order history stays intact.
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const { id } = await params;
+  const ordered = await db.orderItem.count({ where: { productId: id } });
+  if (ordered > 0) {
+    return NextResponse.json(
+      { error: "This product appears in past orders — archive it instead so order history stays intact." },
+      { status: 409 }
+    );
+  }
+  await db.$transaction([
+    db.productCollection.deleteMany({ where: { productId: id } }),
+    db.wishlistItem.deleteMany({ where: { productId: id } }),
+    db.review.deleteMany({ where: { productId: id } }),
+    db.product.delete({ where: { id } }),
+  ]);
+  return NextResponse.json({ ok: true });
 }
