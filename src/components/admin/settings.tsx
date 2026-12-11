@@ -51,7 +51,7 @@ export function SettingsSection() {
   if (isLoading || !draft) return <div className="h-96 animate-pulse rounded-2xl bg-secondary/50" />;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
       <nav className="flex gap-1 overflow-x-auto lg:flex-col" aria-label="Settings sections">
         {TABS.map((t) => (
           <button
@@ -71,7 +71,7 @@ export function SettingsSection() {
         {tab === "store" && (
           <>
             <Panel title="Store details">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FieldLabel label="Store name">
                   <input className={inputCls} value={draft.storeName} onChange={(e) => set("storeName", e.target.value)} />
                 </FieldLabel>
@@ -81,7 +81,7 @@ export function SettingsSection() {
               </div>
             </Panel>
             <Panel title="Contact details" description="Shown on the Contact page.">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FieldLabel label="Email">
                   <input type="email" className={inputCls} value={draft.contactEmail} onChange={(e) => set("contactEmail", e.target.value)} />
                 </FieldLabel>
@@ -189,7 +189,7 @@ function PaymentsPanel({ draft, set }: { draft: StoreSettings; set: <K extends k
             enabled={draft.mobileMoneyEnabled}
             onToggle={(v) => set("mobileMoneyEnabled", v)}
           >
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FieldLabel label="Number to pay to">
                 <input className={inputCls} value={draft.mobileMoneyNumber} onChange={(e) => set("mobileMoneyNumber", e.target.value)} placeholder="e.g. 0754 000 000 or Lipa number" />
               </FieldLabel>
@@ -248,7 +248,7 @@ function ShippingPanel({ draft, set }: { draft: StoreSettings; set: <K extends k
   return (
     <>
       <Panel title="Shipping" description="Used in the bag, cart and checkout — and recalculated on the server for every order.">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FieldLabel label="Free shipping from (TZS)" hint="Orders at or above this get free shipping. 0 = always free.">
             <input type="number" min={0} className={inputCls} value={draft.freeShippingThreshold} onChange={(e) => set("freeShippingThreshold", Number(e.target.value))} />
           </FieldLabel>

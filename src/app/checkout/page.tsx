@@ -281,9 +281,9 @@ export default function CheckoutPage() {
           })}
         </ol>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="mt-6 grid grid-cols-1 gap-8 sm:mt-8 lg:grid-cols-[minmax(0,1fr)_400px]">
           {/* Steps */}
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             {/* 1 · Contact */}
             <StepCard
               n={1}
@@ -543,7 +543,7 @@ function StepCard({
         locked && !active && "opacity-60"
       )}
     >
-      <header className="flex items-center gap-4 p-5 sm:p-6">
+      <header className="flex items-center gap-3 p-4 sm:gap-4 sm:p-6">
         <span
           className={cn(
             "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
@@ -555,10 +555,10 @@ function StepCard({
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">Step {n}</p>
           <h2 className="font-serif text-xl sm:text-2xl">{title}</h2>
-          {complete && !active && summary && <p className="mt-0.5 truncate text-sm text-muted-foreground">{summary}</p>}
+          {complete && !active && summary && <p className="mt-0.5 line-clamp-2 break-words text-sm text-muted-foreground [overflow-wrap:anywhere]">{summary}</p>}
         </div>
         {complete && !active && (
-          <button type="button" onClick={onEdit} className="rounded-full px-3 py-1.5 text-xs font-medium text-primary hover:bg-secondary">
+          <button type="button" onClick={onEdit} className="shrink-0 rounded-full px-3 py-2 text-xs font-medium text-primary hover:bg-secondary">
             Edit
           </button>
         )}
@@ -572,7 +572,7 @@ function StepCard({
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <div className="border-t border-border/60 p-5 sm:p-6">{children}</div>
+            <div className="border-t border-border/60 p-4 sm:p-6">{children}</div>
           </motion.div>
         )}
       </AnimatePresence>

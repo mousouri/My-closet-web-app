@@ -2,7 +2,18 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, Copy, Download, Mail, MapPin, Truck, X } from "lucide-react";
+import { CheckSquare, ClipboardList, Copy, Download, Loader2, Mail, MapPin, Square, Trash2, Truck, X } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { canDeleteOrder } from "@/lib/order-rules";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { ProductImage } from "@/components/product-image";
@@ -36,6 +47,9 @@ export function OrdersSection() {
   const [filter, setFilter] = React.useState<Filter>("all");
   const [query, setQuery] = React.useState("");
   const [openId, setOpenId] = React.useState<string | null>(null);
+  const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  const [confirmIds, setConfirmIds] = React.useState<string[] | null>(null);
+  const qc = useQueryClient();
 
   const orders = data?.orders ?? [];
   const count = (s: Filter) => (s === "all" ? orders.length : orders.filter((o) => o.status === s).length);
@@ -45,6 +59,36 @@ export function OrdersSection() {
     return matches && (filter === "all" || o.status === filter);
   });
   const open = orders.find((o) => o.id === openId) ?? null;
+  const deletable = filtered.filter(canDeleteOrder);
+  const selectedIds = [...selected].filter((id) => orders.some((o) => o.id === id));
+  const allSelected = deletable.length > 0 && deletable.every((o) => selected.has(o.id));
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(deletable.map((o) => o.id)));
+
+  const removeOrders = useMutation({
+    mutationFn: (ids: string[]) =>
+      ids.length === 1 ? send<{ ok: true }>(`/api/admin/orders/${ids[0]}`, "DELETE").then(() => ({ deleted: 1, skipped: 0 })) : send<{ deleted: number; skipped: number }>("/api/admin/orders/bulk-delete", "POST", { ids }),
+    onSuccess: (r, ids) => {
+      toast.success(`${r.deleted} order${r.deleted === 1 ? "" : "s"} deleted${r.skipped ? ` · ${r.skipped} skipped (still in progress)` : ""}`);
+      setSelected((s) => {
+        const n = new Set(s);
+        ids.forEach((id) => n.delete(id));
+        return n;
+      });
+      if (openId && ids.includes(openId)) setOpenId(null);
+      setConfirmIds(null);
+      void qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      void qc.invalidateQueries({ queryKey: ["admin-dashboard"] });
+      void qc.invalidateQueries({ queryKey: ["admin-customers"] });
+    },
+    onError: (e) => toast.error((e as Error).message),
+  });
 
   const exportCsv = () =>
     downloadCsv(`orders-${new Date().toISOString().slice(0, 10)}.csv`, [
@@ -83,6 +127,29 @@ export function OrdersSection() {
         </div>
       </div>
 
+      {deletable.length > 0 && (
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors",
+            selectedIds.length ? "border-primary/30 bg-primary/[0.04]" : "border-dashed border-border"
+          )}
+        >
+          <button onClick={toggleAll} className="inline-flex h-9 items-center gap-2 rounded-lg px-2 font-medium hover:bg-secondary">
+            {allSelected ? <CheckSquare className="h-4 w-4 text-primary" /> : <Square className="h-4 w-4" />}
+            {allSelected ? "Clear selection" : `Select finished (${deletable.length})`}
+          </button>
+          <span className="text-xs text-muted-foreground">Delivered, paid or cancelled orders can be deleted.</span>
+          {selectedIds.length > 0 && (
+            <button
+              onClick={() => setConfirmIds(selectedIds)}
+              className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-destructive px-3 text-sm font-medium text-white hover:bg-destructive/90"
+            >
+              <Trash2 className="h-4 w-4" /> Delete {selectedIds.length}
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="overflow-hidden rounded-2xl border border-border/70 bg-card">
         {isLoading ? (
           <div className="space-y-2 p-4">
@@ -97,8 +164,11 @@ export function OrdersSection() {
           {/* Phones: cards */}
           <ul className="divide-y divide-border/60 md:hidden">
             {filtered.map((o) => (
-              <li key={o.id}>
-                <button onClick={() => setOpenId(o.id)} className="flex w-full items-start gap-3 px-4 py-3.5 text-left active:bg-secondary/40">
+              <li key={o.id} className={cn("flex items-stretch", selected.has(o.id) && "bg-primary/[0.04]")}>
+                {canDeleteOrder(o) && (
+                  <SelectBox checked={selected.has(o.id)} onChange={() => toggle(o.id)} label={`Select ${o.number}`} className="pl-3" />
+                )}
+                <button onClick={() => setOpenId(o.id)} className={cn("flex min-w-0 flex-1 items-start gap-3 py-3.5 pr-4 text-left active:bg-secondary/40", canDeleteOrder(o) ? "pl-1" : "pl-4")}>
                   <span className="relative h-14 w-11 shrink-0 overflow-hidden rounded-lg bg-muted">
                     {o.items[0] && <ProductImage src={o.items[0].image} alt="" fill sizes="44px" className="object-cover" />}
                   </span>
@@ -123,7 +193,10 @@ export function OrdersSection() {
             <table className="w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b border-border/60 bg-secondary/30 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  <th className="px-5 py-3">Order</th>
+                  <th className="w-10 py-3 pl-4">
+                    {deletable.length > 0 && <SelectBox checked={allSelected} onChange={toggleAll} label="Select all finished orders" />}
+                  </th>
+                  <th className="px-3 py-3">Order</th>
                   <th className="px-3 py-3">Customer</th>
                   <th className="px-3 py-3">Items</th>
                   <th className="px-3 py-3">Status</th>
@@ -133,8 +206,11 @@ export function OrdersSection() {
               </thead>
               <tbody className="divide-y divide-border/60">
                 {filtered.map((o) => (
-                  <tr key={o.id} onClick={() => setOpenId(o.id)} className="cursor-pointer transition-colors hover:bg-secondary/20">
-                    <td className="px-5 py-3">
+                  <tr key={o.id} onClick={() => setOpenId(o.id)} className={cn("cursor-pointer transition-colors hover:bg-secondary/20", selected.has(o.id) && "bg-primary/[0.04]")}>
+                    <td className="w-10 py-3 pl-4" onClick={(e) => e.stopPropagation()}>
+                      {canDeleteOrder(o) && <SelectBox checked={selected.has(o.id)} onChange={() => toggle(o.id)} label={`Select ${o.number}`} />}
+                    </td>
+                    <td className="px-3 py-3">
                       <p className="font-medium">{o.number}</p>
                       <p className="text-xs text-muted-foreground" title={new Date(o.createdAt).toLocaleString()}>
                         {timeAgo(o.createdAt)}
@@ -174,16 +250,83 @@ export function OrdersSection() {
 
       <Sheet open={!!open} onOpenChange={(o) => !o && setOpenId(null)}>
         <SheetContent hideClose className="flex w-full flex-col gap-0 p-0 sm:max-w-xl">
-          {open && <OrderDetail order={open} onClose={() => setOpenId(null)} />}
+          {open && <OrderDetail order={open} onClose={() => setOpenId(null)} onDelete={() => setConfirmIds([open.id])} />}
         </SheetContent>
       </Sheet>
+
+      <AlertDialog open={!!confirmIds} onOpenChange={(v) => !v && !removeOrders.isPending && setConfirmIds(null)}>
+        <AlertDialogContent className="max-w-sm rounded-2xl">
+          <AlertDialogHeader className="items-center text-center sm:text-center">
+            <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <Trash2 className="h-5 w-5" />
+            </span>
+            <AlertDialogTitle>
+              Delete {confirmIds?.length === 1 ? "this order" : `${confirmIds?.length ?? 0} orders`}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmIds?.length === 1
+                ? `Order ${orders.find((o) => o.id === confirmIds?.[0])?.number ?? ""} and its items will be removed permanently. This can't be undone.`
+                : "These orders and their items will be removed permanently. This can't be undone."}{" "}
+              It will also disappear from the customer&apos;s order history.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:justify-center">
+            <AlertDialogCancel disabled={removeOrders.isPending} className="rounded-lg">
+              Keep
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={removeOrders.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                if (confirmIds) removeOrders.mutate(confirmIds);
+              }}
+              className="rounded-lg bg-destructive text-white hover:bg-destructive/90"
+            >
+              {removeOrders.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" /> Deleting…
+                </>
+              ) : (
+                "Delete permanently"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+  );
+}
+
+function SelectBox({ checked, onChange, label, className }: { checked: boolean; onChange: () => void; label: string; className?: string }) {
+  return (
+    <span className={cn("flex items-center", className)}>
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={checked}
+        aria-label={label}
+        onClick={(e) => {
+          e.stopPropagation();
+          onChange();
+        }}
+        className={cn(
+          "flex h-6 w-6 items-center justify-center rounded-md border-2 transition-colors",
+          checked ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:border-primary/60"
+        )}
+      >
+        {checked && (
+          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+            <path d="M3 8.5 6.5 12 13 4.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </button>
+    </span>
   );
 }
 
 const STEPS = ["pending", "paid", "shipped", "delivered"] as const;
 
-function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) {
+function OrderDetail({ order, onClose, onDelete }: { order: Order; onClose: () => void; onDelete: () => void }) {
   const qc = useQueryClient();
   const [reference, setReference] = React.useState(order.paymentReference ?? "");
   const update = useMutation({
@@ -257,7 +400,7 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
         )}
 
         {/* Controls */}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="text-xs font-medium text-foreground/80">Order status</span>
             <select className={cn(inputCls, "mt-1.5 capitalize")} value={order.status} onChange={(e) => update.mutate({ status: e.target.value })}>
@@ -326,7 +469,7 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
         </div>
 
         {/* Customer */}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-border/70 p-4">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Customer</p>
             <p className="mt-2 text-sm font-medium">{order.shippingName}</p>
@@ -360,6 +503,21 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
             </button>
           </div>
         </div>
+      </div>
+
+      <div className="border-t border-border/60 px-6 py-4">
+        {canDeleteOrder(order) ? (
+          <button
+            onClick={onDelete}
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-destructive/30 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
+          >
+            <Trash2 className="h-4 w-4" /> Delete order
+          </button>
+        ) : (
+          <p className="text-center text-xs text-muted-foreground">
+            Orders can be deleted once they&apos;re delivered, paid or cancelled.
+          </p>
+        )}
       </div>
     </div>
   );

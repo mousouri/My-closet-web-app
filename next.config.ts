@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   reactStrictMode: false,
+  // Dev only: let phones/tablets on the local Wi-Fi load the dev server's JS
+  // (Next.js blocks cross-origin dev resources by default). Ignored in production.
+  allowedDevOrigins: ["192.168.0.80", "192.168.*.*", "10.*.*.*"],
 };
 
 export default nextConfig;

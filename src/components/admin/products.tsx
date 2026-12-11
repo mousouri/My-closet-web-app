@@ -513,7 +513,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
         </FormSection>
 
         <FormSection title="Pricing & stock">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <FieldLabel label="Price (TZS) *">
               <input type="number" min={0} className={inputCls} value={form.price} onChange={(e) => set("price", e.target.value)} />
             </FieldLabel>
@@ -527,7 +527,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
         </FormSection>
 
         <FormSection title="Organisation">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FieldLabel label="Category *">
               <select className={inputCls} value={form.categoryId} onChange={(e) => set("categoryId", e.target.value)}>
                 <option value="">Choose a category</option>
@@ -568,7 +568,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
               {collections.data?.collections.length === 0 && <span className="text-xs text-muted-foreground">No collections yet.</span>}
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <SwitchRow label="Featured" hint="Shown in “Featured pieces” on the home page" checked={form.featured} onChange={(v) => set("featured", v)} />
             <SwitchRow label="New arrival" hint="Gets a “New” badge and appears in New arrivals" checked={form.newArrival} onChange={(v) => set("newArrival", v)} />
           </div>
@@ -626,7 +626,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
         </FormSection>
 
         <FormSection title="Details" description="Optional — shown on the product page.">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <FieldLabel label="Material">
               <input className={inputCls} value={form.material} onChange={(e) => set("material", e.target.value)} placeholder="100% mulberry silk" />
             </FieldLabel>

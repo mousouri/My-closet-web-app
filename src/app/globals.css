@@ -296,3 +296,49 @@ html {
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
+
+/* ── Order-confirmed tick (components/success-check.tsx) ───────────── */
+.sc-glow { animation: sc-fade 0.8s ease-out both; }
+.sc-circle { animation: sc-pop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both; }
+.sc-check path {
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: sc-draw 0.5s ease-out 0.42s forwards;
+}
+.sc-ring { opacity: 0; animation: sc-ripple 1.2s ease-out 0.45s both; }
+.sc-ring-2 { animation-delay: 0.7s; }
+.sc-dot { opacity: 0; animation: sc-confetti 0.9s ease-out var(--d) both; }
+.sc-spark {
+  opacity: 0;
+  transform: translate(var(--x), var(--y));
+  /* burst out, twinkle briefly, then fade away — decoration for the tick only */
+  animation:
+    sc-burst 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--d) both,
+    sc-twinkle-out 1.8s ease-in-out calc(var(--d) + 0.6s) forwards;
+}
+
+@keyframes sc-fade { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes sc-pop { from { transform: scale(0) rotate(-30deg); } to { transform: scale(1) rotate(0deg); } }
+@keyframes sc-draw { to { stroke-dashoffset: 0; } }
+@keyframes sc-ripple { 0% { opacity: 0.7; transform: scale(0.8); } 100% { opacity: 0; transform: scale(1.9); } }
+@keyframes sc-confetti {
+  0% { opacity: 0; transform: translate(0, 0) scale(0); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.4); }
+}
+@keyframes sc-burst {
+  0% { opacity: 0; transform: translate(calc(var(--x) * 0.4), calc(var(--y) * 0.4)) scale(0) rotate(-45deg); }
+  100% { opacity: 1; transform: translate(var(--x), var(--y)) scale(1) rotate(0deg); }
+}
+@keyframes sc-twinkle-out {
+  0% { opacity: 1; transform: translate(var(--x), var(--y)) scale(1) rotate(0deg); }
+  25% { opacity: 0.4; transform: translate(var(--x), var(--y)) scale(0.7) rotate(15deg); }
+  50% { opacity: 1; transform: translate(var(--x), var(--y)) scale(1.05) rotate(0deg); }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) * 1.15)) scale(0.2) rotate(30deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-root * { animation: none !important; }
+  .sc-check path { stroke-dashoffset: 0; }
+  .sc-ring, .sc-dot, .sc-spark { display: none; }
+}

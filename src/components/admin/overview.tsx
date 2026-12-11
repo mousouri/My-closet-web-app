@@ -61,7 +61,7 @@ export function OverviewSection({ go, onAddProduct }: { go: (s: AdminSection) =>
   return (
     <div className="space-y-6">
       {/* KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <KpiCard
           icon={Wallet}
           label="Revenue · 30 days"
@@ -93,14 +93,14 @@ export function OverviewSection({ go, onAddProduct }: { go: (s: AdminSection) =>
       </div>
 
       {/* Attention strip */}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <MiniStat icon={ClipboardList} label="Orders to fulfil" value={s?.pendingOrders} tone={s?.pendingOrders ? "warn" : undefined} onClick={() => go("orders")} />
         <MiniStat icon={AlertTriangle} label="Low / out of stock" value={s ? `${s.lowStockCount} / ${s.outOfStock}` : undefined} tone={s && s.lowStockCount + s.outOfStock > 0 ? "warn" : undefined} onClick={() => go("products")} />
         <MiniStat icon={MessageSquare} label="New messages" value={s?.newMessages} tone={s?.newMessages ? "info" : undefined} onClick={() => go("messages")} />
         <MiniStat icon={Mail} label="Subscribers" value={s?.subscriberCount} onClick={() => go("subscribers")} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Panel
           title="Revenue"
           description="Daily revenue from non-cancelled orders, last 30 days"
@@ -118,7 +118,7 @@ export function OverviewSection({ go, onAddProduct }: { go: (s: AdminSection) =>
         </Panel>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
         <Panel
           title="Recent orders"
           className="xl:col-span-2"
@@ -208,7 +208,7 @@ export function OverviewSection({ go, onAddProduct }: { go: (s: AdminSection) =>
 
       {/* Quick actions */}
       <Panel title="Quick actions">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <QuickAction icon={PackagePlus} label="Add a product" onClick={onAddProduct} />
           <QuickAction icon={ClipboardList} label="Fulfil orders" onClick={() => go("orders")} />
           <QuickAction icon={Boxes} label="Edit categories" onClick={() => go("catalog")} />
@@ -244,22 +244,22 @@ function KpiCard({
     <Comp
       onClick={onClick}
       className={cn(
-        "group rounded-2xl border border-border/70 bg-card p-5 text-left shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition",
+        "group min-w-0 rounded-2xl border border-border/70 bg-card p-3.5 text-left shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition sm:p-5",
         onClick && "hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_16px_30px_-22px_rgba(107,27,60,0.5)]"
       )}
     >
       <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary text-primary">
+        <p className="min-w-0 text-[11px] font-medium leading-tight text-muted-foreground sm:text-xs">{label}</p>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary sm:h-8 sm:w-8">
           <Icon className="h-4 w-4" />
         </span>
       </div>
       {value === undefined ? (
         <div className="mt-3 h-8 w-28 animate-pulse rounded-md bg-secondary" />
       ) : (
-        <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
+        <p className="mt-2 truncate text-lg font-semibold tracking-tight tabular-nums sm:text-2xl">{value}</p>
       )}
-      <div className="mt-2 flex items-center gap-2 text-xs">
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:mt-2 sm:text-xs">
         {delta !== undefined && <Delta value={delta} />}
         {footnote && <span className="text-muted-foreground">{footnote}</span>}
       </div>
@@ -301,21 +301,21 @@ function MiniStat({
   return (
     <button
       onClick={onClick}
-      className="flex items-center gap-3 rounded-xl border border-border/70 bg-card px-4 py-3 text-left transition hover:border-primary/30"
+      className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border/70 bg-card px-3 py-3 text-left transition hover:border-primary/30 sm:gap-3 sm:px-4"
     >
       <span
         className={cn(
-          "flex h-9 w-9 items-center justify-center rounded-lg",
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9",
           tone === "warn" ? "bg-amber-500/12 text-amber-700 dark:text-amber-300" : tone === "info" ? "bg-primary/12 text-primary" : "bg-secondary text-muted-foreground"
         )}
       >
         <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-xs text-muted-foreground">{label}</span>
+        <span className="block truncate text-[11px] text-muted-foreground sm:text-xs">{label}</span>
         <span className="block text-base font-semibold tabular-nums">{value ?? "–"}</span>
       </span>
-      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
+      <ArrowRight className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground min-[400px]:block" />
     </button>
   );
 }

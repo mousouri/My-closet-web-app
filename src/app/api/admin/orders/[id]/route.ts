@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
+import { canDeleteOrder } from "@/lib/order-rules";
 
 export async function PATCH(
   req: NextRequest,
@@ -46,4 +47,21 @@ export async function PATCH(
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }
+}
+
+// DELETE /api/admin/orders/:id — removes a finished order and its items
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const { id } = await params;
+  const order = await db.order.findUnique({ where: { id } });
+  if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 });
+  if (!canDeleteOrder(order)) {
+    return NextResponse.json(
+      { error: "Only delivered, paid or cancelled orders can be deleted. Cancel this order first if you want to remove it." },
+      { status: 409 }
+    );
+  }
+  await db.order.delete({ where: { id } }); // order items are removed with it (cascade)
+  return NextResponse.json({ ok: true });
 }

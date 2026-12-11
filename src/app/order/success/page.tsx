@@ -3,8 +3,9 @@ import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { DressMark } from "@/components/brand-logo";
-import { Check, Package, Mail, ArrowRight, Smartphone, Building2, Banknote } from "lucide-react";
+import { Package, Mail, ArrowRight, Smartphone, Building2, Banknote } from "lucide-react";
 import { notFound } from "next/navigation";
+import { SuccessCheck } from "@/components/success-check";
 import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -35,11 +36,8 @@ export default async function OrderSuccessPage({
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
       <div className="text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-secondary">
-          <Check className="h-8 w-8 text-primary" />
-        </div>
-        <DressMark className="mx-auto mt-6 h-8 w-8 text-primary" />
-        <p className="mt-3 text-xs font-medium uppercase tracking-[0.3em] text-muted-foreground">Thank you</p>
+        <SuccessCheck />
+        <p className="mt-2 text-xs font-medium uppercase tracking-[0.3em] text-muted-foreground">Thank you</p>
         <h1 className="mt-2 font-serif text-4xl sm:text-5xl">{awaitingPayment ? "Order received" : "Your order is confirmed"}</h1>
         <p className="mt-3 text-sm text-muted-foreground">
           Order <span className="font-medium text-foreground">{order.number}</span> · keep this number for reference

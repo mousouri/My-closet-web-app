@@ -173,7 +173,7 @@ export function MessagesSection() {
           { value: "replied", label: "Replied", count: messages.filter((m) => m.status === "replied").length },
         ]}
       />
-      <div className="grid overflow-hidden rounded-2xl border border-border/70 bg-card lg:h-[620px] lg:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border/70 bg-card lg:h-[620px] lg:grid-cols-[360px_minmax(0,1fr)]">
         {/* List */}
         <div className={cn("overflow-y-auto border-border/60 lg:border-r", selected && "hidden lg:block")}>
           {isLoading ? (
@@ -288,7 +288,7 @@ export function SubscribersSection() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label="Total subscribers" value={subs.length} />
         <Stat label="Joined in the last 30 days" value={thisMonth} />
         <div className="flex items-center gap-2 rounded-xl border border-border/70 bg-card p-4">
