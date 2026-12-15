@@ -342,3 +342,19 @@ html {
   .sc-check path { stroke-dashoffset: 0; }
   .sc-ring, .sc-dot, .sc-spark { display: none; }
 }
+
+/* Browser autofill (Chrome/Safari/Edge) paints its own grey-blue box behind saved
+   values. Keep our field design: hold the original background, inherit the text colour. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: currentColor;
+  caret-color: currentColor;
+  transition: background-color 9999s ease-out 0s, color 9999s ease-out 0s;
+}
+input:autofill {
+  background-color: transparent;
+}

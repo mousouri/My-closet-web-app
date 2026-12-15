@@ -61,6 +61,13 @@ export function SiteFooter() {
   const [email, setEmail] = React.useState("");
   const [pending, setPending] = React.useState(false);
   const [subscribed, setSubscribed] = React.useState<null | "new" | "existing">(null);
+
+  // Show the thank-you for a moment, then return to the empty form.
+  React.useEffect(() => {
+    if (!subscribed) return;
+    const t = window.setTimeout(() => setSubscribed(null), 4500);
+    return () => window.clearTimeout(t);
+  }, [subscribed]);
   const [error, setError] = React.useState<string | null>(null);
 
   const onSubscribe = async (e: React.FormEvent) => {

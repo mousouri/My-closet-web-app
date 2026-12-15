@@ -50,7 +50,8 @@ export default async function HomePage() {
       {/* CATEGORIES — with glass hover + tilt + shimmer */}
       <AnimatedCategories categories={categories} />
 
-      {/* FEATURED */}
+      {/* FEATURED — hidden until products are marked as featured */}
+      {featured.length > 0 && (
       <section className="bg-secondary/30 py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
@@ -66,6 +67,7 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* EDITORIAL BANNER — glass panel + parallax image + shimmer */}
       <GlassEditorialBanner
@@ -78,7 +80,8 @@ export default async function HomePage() {
         ctaHref="/collections/evening-edit"
       />
 
-      {/* NEW ARRIVALS */}
+      {/* NEW ARRIVALS — hidden until products are marked as new */}
+      {newArrivals.length > 0 && (
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <ScrollReveal>
           <div className="mb-8 flex items-end justify-between">
@@ -97,6 +100,7 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+      )}
 
       {/* BRAND STORY — glass overlay + tilt + floating badges on lifestyle image */}
       <AnimatedBrandStory image={{ src: images.lifestyle[0], alt: "The YOUR CLOSET atelier" }} />

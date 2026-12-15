@@ -160,9 +160,9 @@ export function HeroSection() {
               whileHover={{ scale: 1.03, boxShadow: "0 20px 40px rgba(107,27,60,0.18)" }}
             >
               <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Featured</p>
-              <p className="font-serif text-lg">The Aurora Silk Slip</p>
+              <p className="font-serif text-lg">The new edit</p>
               <Link
-                href="/product/aurora-silk-slip"
+                href="/shop?sort=newest"
                 className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
               >
                 Shop now <ArrowRight className="h-3 w-3" />
